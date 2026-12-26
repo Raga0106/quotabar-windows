@@ -12,9 +12,11 @@ $project = "$PSScriptRoot/src/QuotaBarWin.csproj"
 if (-not $Version) { $Version = ([xml](Get-Content $project -Raw)).SelectSingleNode('//Version').InnerText }
 $source = @(if ($TestSource) { "-p:UpdateSource=$TestSource" })
 
-$files = Join-Path ([IO.Path]::GetTempPath()) "quotabar-pack-$PID"
+$files = Join-Path ([IO.Path]::GetTempPath()) "quotabar-pack-$([guid]::NewGuid().ToString('N'))"
 try {
     dotnet publish $project -c Release -r win-x64 --self-contained true -p:DebugType=none "-p:Version=$Version" @source -o $files -v q --nologo
+    $built = (Get-Item "$files/QuotaBarWin.exe").VersionInfo.ProductVersion -replace '\+.*'
+    if ($built -ne $Version) { throw "The built app says it is $built, not $Version." }
     Copy-Item "$PSScriptRoot/README.md", "$PSScriptRoot/THIRD-PARTY-NOTICES.md" $files
     Push-Location $PSScriptRoot
     try {
